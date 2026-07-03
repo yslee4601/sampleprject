@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>쇼핑몰 상품 변수 만들기</title>
+</head>
+<!-- 
+const로 상품명·가격·카테고리 선언 
+let으로 수량 선언 후 -1 연산
+typeof로 각 변수 출력 -> 타입 확인
+null과 undefined 각각 선언 후 비교 (=== vs ===)
+
+val === null (null만)
+val === null (null + undefined)
+-->
+<body>
+    <h1>쇼핑몰 상품 변수 만들기</h1>
+    <p>상품 이름: <span id="productName"></span></p>
+    <p>상품 가격: <span id="productPrice"></span></p>
+    <p>상품 카테고리: <span id="productCategory"></span></p>
+    <p>상품 수량: <span id="productQuantity"></span></p>
+    <script>
+        const productName = "초코 쿠키";
+        const productPrice = 1000;
+        const productCategory = "과자";
+        let productQuantity = 10;
+        productQuantity -= 1;
+        console.log(typeof productName);
+        console.log(typeof productPrice);
+        console.log(typeof productCategory);
+        console.log(typeof productQuantity);
+        document.getElementById("productName").textContent = productName;
+        document.getElementById("productPrice").textContent = productPrice;
+        document.getElementById("productCategory").textContent = productCategory;
+        document.getElementById("productQuantity").textContent = productQuantity;
+    </script>
+</body>

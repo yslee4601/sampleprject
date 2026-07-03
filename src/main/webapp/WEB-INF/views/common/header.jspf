@@ -1,0 +1,41 @@
+<%--
+  설명 : 모든 화면 위쪽에 공통으로 들어가는 머리말 조각(fragment).
+         - <%@ include file="..." %> (정적 include)로 각 JSP 에 '소스가 그대로 합쳐진다'.
+         - 그래서 여기엔 page 지시자/taglib 를 다시 쓰지 않는다(포함하는 JSP 에 이미 있음 → 중복 선언 오류 방지).
+         - 제목은 포함하는 JSP 가 <c:set var="pageTitle" .../> 로 미리 정해 ${pageTitle} 로 받는다.
+
+  작성자 : yslee / since 2026-06-24 / version 1.2
+--%>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <%-- charset 을 가장 먼저 선언해야 브라우저가 한글을 올바로 해석한다 --%>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${pageTitle} | HR 직원관리</title>
+  <%-- 2026-06-25 yslee - 공통 CSS 연결 추가
+       기존: CSS 미적용(placeholder 주석만 있었음)
+       개선: 전역 style.css 를 link 로 연결 → 모든 화면이 같은 디자인을 공유.
+       경로는 contextPath 로 시작하는 절대경로(어느 화면에서 include 돼도 안 깨짐). --%>
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/style.css">
+</head>
+<body>
+
+  <!-- header : 페이지 머리말(로고/제목) 영역을 의미하는 HTML5 시맨틱 태그 -->
+  <header>
+    <h1>HR 직원관리 시스템</h1>
+  </header>
+
+  <!-- nav : 사이트 내 주요 이동 링크 묶음을 의미하는 시맨틱 태그 -->
+  <!-- 모든 링크는 ${pageContext.request.contextPath}(예: /SampleMVCWebAppHRProject)로 시작하는
+       '절대경로'로 작성한다 → 어느 화면에서 눌러도 경로가 깨지지 않는다 -->
+  <nav>
+    <a href="${pageContext.request.contextPath}/index.jsp">홈</a> |
+    <a href="${pageContext.request.contextPath}/employee/list">직원 목록</a> |
+    <a href="${pageContext.request.contextPath}/employee/write">직원 등록</a>
+  </nav>
+
+  <hr>
+
+  <!-- main : 페이지의 핵심 본문 영역. 각 JSP 의 고유 내용이 이 아래에 들어온다 -->
+  <main>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<!-- 휴대폰에서도 화면 폭에 맞게 보이도록(반응형) 하는 설정 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- 브라우저 탭에 뜨는 제목 -->
+<title>수다날 자리 · 정진 강사님 반</title>
+<!-- '프리텐다드'라는 예쁜 한글 글꼴을 인터넷에서 불러옴 (인터넷 없으면 컴퓨터 기본 글꼴 자동 대체) -->
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+<!-- 섞기 버튼 클릭 시 build()로 22명 랜덤 조 나누고, 역할과 미션 정함 (머릿속 계산) -->
+<!-- 그런 다음 renderFloor()로 계산 결과를 화면의 자리표 칸에 그림 (화면 출력) -->
+<!-- 그런 다음 revealNames()로 이름이 슬롯머신처럼 돌다가 자리에 톡톡 꽂힌다 (연출) -->
+
+<!-- CSS : 꾸미기 (색, 크기, 애니메이션) -->
+<!-- CSS 문법 : 선택자 { 속성: 값; } -->
+<style>
+  /* CSS 주석 */
+  /* :root{ --bg:#FBFBFA; --ink:#1B1B1D; --accent:#3B5BDB; ... } */
+  /* --bg 같은 건 색깔에 붙인 별명(변수) */
+  /* 이렇게 해두면 나중에 var(--accent)라고만 쓰면 그 색상이 나옴 */
+  /* 색을 한 곳에서 관리하려고 다음과 같이 씀 (테마 색 바꿀 때 여기 한 줄만 고치면 전부 바뀜) */
+  :root{
+    --bg:#FBFBFA; --surface:#FFFFFF; --ink:#1B1B1D; --soft:#9A9AA0;
+    --line:#ECECEE; --line-2:#F4F4F5; --accent:#3B5BDB;
+    --f:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    --f-num:'Pretendard',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{font-family:var(--f); color:var(--ink); background:var(--bg);
+    -webkit-font-smoothing:antialiased; letter-spacing:-.01em;}
+  .app{min-height:100vh; display:flex; flex-direction:column;}
+  /* flex: 요소들을 한 줄로 가로/세로 정렬. 예: 상단 바의 버튼들을 가로로 나란히. */
+
+  /* ---- top bar ---- */
+  /* .bar = class가 "bar"인 요소_141번째줄 (점 . = class) */
+  /* #date = id가 "date"인 요소 (샵 # = id) - JS에서 자주 씀 */
+  .bar{flex:none; display:flex; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line);}
+  .brand{display:flex; flex-direction:column; line-height:1.15;}
+  .brand .t{font-size:17px; font-weight:800;}
+  .brand .s{font-size:11.5px; color:var(--soft); font-weight:500;}
+  .spacer{flex:1;}
+  .date{font-family:var(--f-num); font-size:12px; color:var(--soft); margin-right:4px;}
+  button{font-family:var(--f); cursor:pointer; border-radius:9px; font-weight:600; font-size:13.5px;
+    transition:background .14s, color .14s, transform .06s, box-shadow .14s; border:1px solid transparent;}
+  button:active{transform:translateY(1px);}
+  .b-go{background:var(--accent); color:#fff; padding:9px 20px; font-size:14px; box-shadow:0 1px 0 rgba(0,0,0,.04);}
+  .b-go:hover{background:#2f4fc9;}
+  .b-go:disabled{opacity:.6; cursor:default;}
+  .b-ghost{background:transparent; color:var(--ink); border-color:var(--line); padding:9px 14px;}
+  .b-ghost:hover{background:var(--line-2);}
+
+  /* ---- stage ---- */
+  .stage{flex:1; min-height:0; display:flex; flex-direction:column; padding:16px 22px 22px;}
+  .screen{flex:none; align-self:center; width:min(440px,70%); text-align:center; margin-bottom:14px;
+    font-size:11px; letter-spacing:.42em; font-weight:700; color:var(--soft);
+    padding:5px 0; border-radius:30px; background:var(--surface); border:1px solid var(--line);}
+  /* grid: 요소들을 바둑판(격자)으로 배치 */
+  /* .floor{ display: grid; grid-template-columns: 1fr 1fr;  -> 가로 2칸
+          grid-template-rows: repeat(4,...); }            -> 세로 4줄 */
+  /* 여기가 바로 교실 자리표를 2열 * 4행 = 8칸 격자로 만드는 부분. (그중 7칸에 분단이 들어감.) */
+  .floor{flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr;
+    grid-template-rows:repeat(4,minmax(74px,1fr)); column-gap:48px; row-gap:14px;
+    max-width:1120px; width:100%; margin:0 auto;}
+
+  .block{min-height:0; display:flex; flex-direction:column; background:var(--surface);
+    border:1px solid var(--line); border-radius:16px; padding:10px 11px 11px;}
+  .block-top{flex:none; display:flex; align-items:center; gap:8px; margin-bottom:8px;}
+  .badge{font-family:var(--f-num); font-weight:800; font-size:12px; color:#fff;
+    width:24px; height:24px; border-radius:7px; display:flex; align-items:center; justify-content:center;}
+  .block-top .nm{font-size:12.5px; font-weight:700;}
+  .block-top .ct{font-size:11px; color:var(--soft); font-weight:500;}
+  .block-top .loc{margin-left:auto; font-family:var(--f-num); font-size:10px; color:var(--soft);}
+
+  /* 그리고 각 분단(.seats)도 다시 작은 grid:
+  .seats{ display:grid; grid-template-column:1fr 1fr; } -> 한 분단 = 2*2 = 4자리 */
+  .seats{flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(2,minmax(36px,1fr)); gap:7px;}
+  .seat{display:flex; align-items:center; justify-content:center; border-radius:10px; min-height:36px;
+    font-weight:700; font-size:clamp(15px,2.1vh,21px); user-select:none;}
+  /* 한 좌석(.seat)은 상황에 따라 다른 class를 달고, class마다 모양이 다름 */
+  .seat.full{background:var(--line-2); color:var(--ink); transition:background .18s;} /* 사람이 앉은 자리 */
+  .seat.full.in{animation:pop .32s cubic-bezier(.2,1.4,.5,1);}
+  .seat.spinning{background:#EEF2FF; color:#A7B2E6; font-weight:800;} /* 추첨 중(이름이 돌아갈 때) */
+  .seat.locked{animation:lock .36s cubic-bezier(.2,1.5,.45,1);} /* 이름이 '톡' 꽂히는 순간 */
+  .seat.empty{border:1px dashed var(--line); color:transparent;} /* 빈 자리 */
+  /* 애니메이션 @keyframes */
+  @keyframes pop{0%{transform:scale(.84); opacity:0; background:#E7ECFE;}60%{opacity:1;}100%{transform:scale(1); opacity:1;}}
+  @keyframes lock{0%{transform:scale(.78); background:#D9E2FF; color:var(--accent);}55%{transform:scale(1.08); background:#E7ECFE;}100%{transform:scale(1); background:var(--line-2); color:var(--ink);}}
+  /* 0% {transform:scal(.78); ...} = 시작: 작게 */
+  /* 55% {transform:scale(1.08); ...} = 중간: 살짝 커졌다가 */
+  /* 100% {transform:scale(1); ...} = 끝: 원래 크기 */
+  /* @keyframes는 동작의 시나리오. "0% 시점엔 이 모양 -> 100% 시점엔 저 모양"을 적으면 브라우저가 그 사이를 부드럽게 채움 */
+  /* 이름이 자리에 꽂힐 때 뿅 하고 튀는 연출이 바로 이거 */
+
+  /* ---- toast ---- */
+  /* .toast는 "결과를 복사했어요!" 같은 잠깐 떴다 사라지는 알림창 스타일 */
+  .toast{position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(10px);
+    background:#1B1B1D; color:#fff; padding:10px 18px; border-radius:11px; font-size:13px; font-weight:600;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:60; box-shadow:0 6px 24px rgba(0,0,0,.18);}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ---- modal ---- */
+  .ov{position:fixed; inset:0; background:rgba(20,20,24,.42); display:none;
+    align-items:flex-start; justify-content:center; padding:34px 16px; z-index:40; overflow:auto;}
+  .ov.open{display:flex;}
+  .sheet{background:#fff; border-radius:18px; width:100%; max-width:600px; padding:24px;}
+  .sheet h3{margin:0 0 3px; font-size:20px; font-weight:800;}
+  .sheet .desc{font-size:13px; color:var(--soft); margin-bottom:18px;}
+  .sec{margin-bottom:20px;}
+  .sec .lbl{font-size:11.5px; font-weight:700; color:var(--soft); margin-bottom:9px; letter-spacing:.02em;}
+  .chips{display:flex; flex-wrap:wrap; gap:7px;}
+  .chip{font-size:13px; padding:6px 12px; border-radius:20px; border:1px solid var(--line); background:#fff; cursor:pointer; transition:.12s;}
+  .chip.absent{opacity:.38; text-decoration:line-through;}
+  .chip.sel{border-color:var(--accent); background:#EEF2FF; color:var(--accent); font-weight:700;}
+  .grow{display:flex; flex-wrap:wrap; gap:6px; align-items:center; background:var(--line-2);
+    border-radius:10px; padding:7px 10px; margin-bottom:7px;}
+  .grow .gt{font-size:11px; color:var(--soft); font-family:var(--f-num);}
+  .grow .gm{font-size:13px; font-weight:600; background:#fff; border:1px solid var(--line); border-radius:6px; padding:2px 8px;}
+  .grow .gx{margin-left:auto; cursor:pointer; color:var(--soft); font-size:12px;}
+  .hint{font-size:11.5px; color:var(--soft); margin-top:7px;}
+  .foot{display:flex; gap:9px; justify-content:flex-end; margin-top:6px;}
+
+  /* mission overlay */
+  .mlist{display:grid; grid-template-columns:1fr; gap:12px;}
+  .mrow{border:1px solid var(--line); border-radius:14px; padding:13px 15px;}
+  .mrow .mh{display:flex; align-items:center; gap:9px; margin-bottom:8px;}
+  .mrow .mh .b{width:22px; height:22px; border-radius:6px; color:#fff; font-weight:800; font-size:11px; font-family:var(--f-num); display:flex; align-items:center; justify-content:center;}
+  .mrow .mh .who{font-size:13px; font-weight:700;}
+  .mrow .mh .who small{color:var(--soft); font-weight:500;}
+  .mrow .roles{display:flex; flex-wrap:wrap; gap:6px 12px; margin-bottom:10px;}
+  .mrow .rl{font-size:12px; color:var(--ink);}
+  .mrow .rl b{color:var(--accent);}
+  .mrow .rl .say{color:var(--soft); font-style:italic;}
+  .mrow .task{background:var(--line-2); border-radius:10px; padding:10px 12px;}
+  .mrow .task .tg{font-size:10.5px; font-weight:800; letter-spacing:.04em; color:#fff; padding:2px 8px; border-radius:5px; display:inline-block; margin-bottom:6px;}
+  .mrow .task .tt{font-size:13.5px; font-weight:700; margin-bottom:3px;}
+  .mrow .task .tb{font-size:12.5px; color:var(--soft);}
+  .mrow .task ul{margin:5px 0 0; padding-left:17px; font-size:12.5px; color:var(--soft);}
+  .mrow details{margin-top:6px;}
+  .mrow summary{cursor:pointer; font-size:11.5px; font-weight:700; color:var(--accent); list-style:none;}
+  .mrow summary::-webkit-details-marker{display:none;}
+  .mrow .ans{font-size:13px; font-weight:700; margin-top:5px;}
+
+  /* @media (max-width:760px){ ... } => 화면이 760px보다 좁으면(=휴대폰) 다르게 */
+  @media (max-width:760px){
+    .floor{column-gap:22px;} .bar{padding:12px 14px; gap:10px;} .brand .s{display:none;}
+    .stage{padding:12px 12px 16px;}
+  }
+  /* @media (prefers-reduced-motion:reduce){ ... } => "동작 줄이기" 켠 사람은 애니메이션 끔 */
+  @media (prefers-reduced-motion:reduce){ .seat.full.in{animation:none;} }
+  /* @media는 "이런 조건일 때만 이 CSS 적용"이라는 뜻. 휴대폰 배려 + 멀미 나는 사람 배려용. */
+</style>
+</head>
+<body>
+<!-- HTML : 뼈대/내용 (버튼, 글자, 칸) -->
+<div class="app">
+<!-- 1) 상단바, 2) 자리표 무대, 3) 팝업 2개 -->
+
+  <div class="bar">
+    <div class="brand">
+      <span class="t">수다날 자리 배치</span>
+      <span class="s">정진 강사님 반 · 매주 수요일, 평소와 다른 친구들과 점심</span>
+    </div>
+    <div class="spacer"></div>
+    <span class="date" id="date"></span>  <!-- 비어있음! JS가 오늘 날짜를 채움(=> init 함수에서 함) -->
+    <button class="b-ghost" id="openSet">설정</button>
+    <button class="b-ghost" id="openMis">미션</button>
+    <button class="b-ghost" id="copyTxt">결과 복사</button>
+    <button class="b-ghost" id="saveImg">이미지 저장</button>
+    <button class="b-go" id="go">섞기</button>
+  </div>
+  <!-- id="..."는 그 요소에 붙인 이름표. 나중에 JS가 id="go"를 찾아서 "이 버튼 눌리면 섞어!"라고 연결함 -->
+
+  <div class="stage">
+    <div class="screen">스 크 린</div>
+    <div class="floor" id="floor"></div>  <!-- 자리표! 비어있음 -> JS가 채움 -->
+  </div>
+</div>
+<!-- id="floor" 칸도 자리표 22칸 전부를 JS가 만들어서 집어넣음(=> renderFloor 함수가 함) -->
+<!-- HTML은 "여기에 자리표가 들어갈 거야"라는 빈 상자만 만들어두고, 실제 내용은 JS가 채우는 구조 -->
+<!-- 이게 요즘 웹의 기본 패턴 -->
+
+<!-- 설정: 결석 처리 -->
+<!-- class="ov" (overlay=덮개)가 팝업창. 평소엔 CSS display:none으로 숨어있다가, open class가 붙으면(.ov.open) 나타남(=> CSS 설정에 있음: .ov{}, .ov.open{}) -->
+<div class="ov" id="ovSet">
+  <div class="sheet">
+    <h3>설정</h3>
+    <p class="desc">결석한 사람은 빼고 섞을 수 있어요. 수다날은 평소 친구와 무관하게 랜덤으로 배치됩니다.</p>
+    <div class="sec">
+      <div class="lbl">결석 처리 (이름을 누르면 오늘 제외)</div>
+      <div class="chips" id="presentChips"></div>
+    </div>
+    <div class="sec">
+      <label style="font-size:13px; display:flex; gap:7px; align-items:center; cursor:pointer;">
+        <input type="checkbox" id="avoidLast" checked /> 최근 같은 조였던 사람 피하기
+      </label>
+    </div>
+    <div class="foot">
+      <button class="b-ghost" data-close>닫기</button>
+      <button class="b-go" id="applySet">적용하고 섞기</button>
+    </div>
+  </div>
+</div>
+<!-- 설정 팝업: 결석자 체크 + "최근 같은 조였던 사람 피하기" 체크박스
+미션 팝업: 섞은 뒤 조별 역할 및 미션을 보여주는 곳. 처음엔 id="mlist" 안에 "먼저 섞기를 눌러주세요"만 있고, 섞으면 JS가 채움 -->
+<!-- 미션: 역할 + 오늘의 미션 -->
+<div class="ov" id="ovMis">
+  <div class="sheet">
+    <h3>오늘의 역할 · 미션</h3>
+    <p class="desc">분단별 진행 담당이 미션을 이끌어요. 각자 자기 역할에 이입해 한 마디씩 던지며 용어를 익혀보세요.</p>
+    <div class="mlist" id="mlist"><p class="desc">먼저 <b>섞기</b>를 눌러 조를 편성하세요.</p></div>
+    <div class="foot" style="margin-top:14px;"><button class="b-ghost" data-close>닫기</button></div>
+  </div>
+</div>
+
+<!-- JS : 동작 (버튼 누르면 일어나는 일) -->
+<!--
+JS 문법:
+- const 이름 = 값 : "바뀌지 않는 값에 이름표 붙이기" (const = constant = 상수)
+- [...] : 여러 개를 순서대로 담는 배열(리스트)
+- {...} : 이름표가 붙은 묶음 객체. 예: {id:"1L", label:"1-좌"} -> id는 1L, label은 1-좌
+-->
+<script>
+// 데이터(명단·자리표·역할·미션)와 동작(섞는 로직)을 분리해서, 명단이 바뀌면 위쪽 데이터만 고치면 되도록 설계.
+
+/* ===== 명단 & 자리표 (행렬 그대로: 각 분단 4자리) ===== */
+const ROSTER=["강현준","강호원","고대동","김민석","김원빈","박민준","박채빈","박채연",
+  "손가영","손예슬","송병국","양예은","여도영","이국희","이남경","이예소",
+  "이은정","정수필","주연경","지인진","천유진","한민엽"];
+// 채움=1, 빈자리=0  (실제 22명 배치)
+const SECTIONS=[
+  {id:"1L",label:"1-좌",slots:[1,1,1,1]}, {id:"1R",label:"1-우",slots:[1,1,1,0]},
+  {id:"2L",label:"2-좌",slots:[0,1,1,1]}, {id:"2R",label:"2-우",slots:[1,1,1,0]},
+  {id:"3L",label:"3-좌",slots:[0,1,1,1]}, {id:"3R",label:"3-우",slots:[1,1,1,0]},
+  {id:"4L",label:"4-좌",slots:[0,1,1,1]},
+];
+const COLORS=["#E8553A","#2E9E5B","#3B5BDB","#D99A00","#7A5AF8","#159AAE","#E0701F"];
+
+/* ===== 역할 (출처: IT 직업 지도) ===== */
+// 직업 역할 카드. 각 조의 첫 사람은 LEAD(PM 및 PL 등 리더 역할), 나머지는 ROLES(백엔드 및 QA 등)
+const LEAD=[
+  {emo:"🧭",role:"PM",job:"범위·일정·리스크 총괄",say:"오늘 미션 진행은 제가 맡을게요"},
+  {emo:"🧩",role:"PL",job:"파트 개발 리딩·코드리뷰",say:"머지 전에 리뷰부터 돌리죠"},
+  {emo:"📋",role:"BA",job:"현업 요구사항 정리·전달",say:"이 요건 AS-IS / TO-BE부터 정리해요"},
+  {emo:"🗂️",role:"PMO",job:"일정·이슈·산출물 관리",say:"오늘 진척률부터 공유할게요"},
+  {emo:"🏛️",role:"아키텍트",job:"시스템 구조·표준 설계",say:"모놀리식 유지할지부터 정해요"},
+  {emo:"🧠",role:"IT컨설턴트",job:"전략·전환 방향 제시",say:"큰 그림부터 그리고 들어가죠"},
+];
+const ROLES=[
+  {emo:"⚙️",role:"백엔드",job:"API·로직·트랜잭션 개발",say:"이 API 멱등성은 보장돼?"},
+  {emo:"🎨",role:"프론트엔드",job:"화면·상태·API 연동",say:"이 컴포넌트 리렌더링 줄이자"},
+  {emo:"🗄️",role:"DBA",job:"스키마 설계·튜닝·운영",say:"이 쿼리 실행계획 같이 볼까?"},
+  {emo:"🔍",role:"QA",job:"배포 전 결함·품질 검증",say:"회귀 테스트 케이스에 넣었어?"},
+  {emo:"🚀",role:"DevOps",job:"CI/CD·배포 자동화",say:"파이프라인 빨간불, 롤백할까?"},
+  {emo:"📟",role:"SRE",job:"안정성을 SLO로 관리",say:"에러 버짓 거의 다 썼어"},
+  {emo:"📊",role:"데이터 분석가",job:"데이터로 의사결정 지원",say:"그건 A/B 테스트로 검증하자"},
+  {emo:"🔧",role:"데이터 엔지니어",job:"데이터 파이프라인 구축",say:"이 ETL 새벽 배치에 물려둘게"},
+  {emo:"🛡️",role:"보안",job:"취약점·인가·감사로그",say:"이거 개인정보 마스킹 됐어?"},
+  {emo:"🤖",role:"ML 엔지니어",job:"모델을 서비스에 적용",say:"RAG로 붙이면 정확도 오를 듯"},
+  {emo:"✏️",role:"UX/UI",job:"사용자 경험·화면 설계",say:"와이어프레임부터 보고 가자"},
+  {emo:"📱",role:"모바일",job:"iOS/Android 앱 개발",say:"네이티브로 갈까, 하이브리드로 갈까?"},
+];
+
+/* ===== 미션 풀 (4개 자료에서) ===== */
+const QUIZ=[
+  {q:"핵심 가설을 최소 기능만으로 빠르게 출시해 검증하는 제품은?",o:["MVP","POC","Prototype","Backlog"],a:0},
+  {q:"서비스를 더 이상 쓰지 않거나 구독을 해지하는 비율은?",o:["Churn(이탈)","Retention","Activation","Conversion"],a:0},
+  {q:"스프린트 후 개선점·액션아이템을 도출하는 미팅은?",o:["Retrospective(회고)","Planning","Stand-up","QA"],a:0},
+  {q:"재배포 없이 기능 노출을 그룹별로 켜고 끄는 스위치는?",o:["Feature Flag","CI/CD","트래킹 코드","롤백"],a:0},
+  {q:"빠른 출시용 임시 코드로 누적되는 유지보수 비용은?",o:["기술 부채","예산 초과","구축 비용","취소 손실"],a:0},
+  {q:"OS 전용 언어로 플랫폼별 따로 개발한 앱은?",o:["네이티브 앱","하이브리드 앱","PWA","모바일 웹"],a:0},
+  {q:"시스템이 합의된 규칙으로 데이터를 주고받는 규약은?",o:["API","UI 컴포넌트","스키마","테스트 환경"],a:0},
+  {q:"앱이 예상치 못하게 강제 종료되는 현상은?",o:["Crash","Bug","Latency","Rollback"],a:0},
+  {q:"제품이 시장 수요를 충족해 유지·확장이 안정적인 상태는?",o:["PMF","MVP","North Star","Pivot"],a:0},
+  {q:"데이터의 논리적 관계를 명시한 테이블 설계도는?",o:["Schema","Query","JSON","API"],a:0},
+  {q:"가설이 틀렸을 때 핵심 자산은 유지하며 방향을 전환하는 전략은?",o:["Pivot","MVP","POC","Retrospective"],a:0},
+  {q:"레거시·DB를 중단 없이 최신 스택으로 이전하는 작업은?",o:["Migration","Refactoring","Rollback","재작성"],a:0},
+];
+const TERMS=[
+  {t:"AS-IS / TO-BE",d:"현재 상태 / 개선 후 목표 상태"},
+  {t:"원장(元帳)",d:"금융 거래의 기준이 되는 데이터"},
+  {t:"대사(對査)",d:"두 시스템의 데이터가 맞는지 비교"},
+  {t:"정합성",d:"데이터가 서로 모순 없이 맞는 상태"},
+  {t:"배치(Batch)",d:"정해진 시간에 대량으로 처리하는 작업"},
+  {t:"전문(電文)",d:"시스템 간 주고받는 정해진 형식의 메시지"},
+  {t:"감사 로그",d:"누가 언제 무엇을 했는지 남기는 기록"},
+  {t:"DoD",d:"Definition of Done — 완료 기준"},
+  {t:"DoR",d:"Definition of Ready — 착수 가능 기준"},
+  {t:"멱등성",d:"같은 요청을 여러 번 보내도 결과가 같음"},
+  {t:"운영 이관",d:"개발팀에서 운영팀으로 시스템을 넘김"},
+  {t:"고도화",d:"기존 시스템 기능을 개선·확장"},
+];
+const CONCEPTS=[
+  {t:"NFR (비기능 요구사항)",d:"성능·가용성·보안 같은 '얼마나 잘'. 우리 팀플 NFR 한 개만 정해보기"},
+  {t:"DDD (도메인 주도 설계)",d:"업무 언어로 모델을 나눔. 우리 도메인 핵심 엔티티 3개 말해보기"},
+  {t:"MSA vs 모놀리식",d:"언제 쪼개야 할까? 우리 프로젝트는 어느 쪽이 맞을지 토론"},
+  {t:"CI/CD",d:"커밋하면 자동 빌드·테스트·배포. 우리 팀 파이프라인 단계 그려보기"},
+  {t:"Observability",d:"로그·메트릭·트레이스로 장애를 데이터로 본다. 꼭 볼 지표 1개 고르기"},
+];
+const JOBS=[
+  {t:"SI vs SM",d:"새로 짓기 vs 운영·유지보수. 나는 어느 쪽이 끌릴까?"},
+  {t:"인하우스 IT",d:"삼성생명·신한 같은 금융사 내부 IT. 개발 말고 또 무슨 일?"},
+  {t:"플랫폼 엔지니어",d:"'개발자가 삽질 안 하게 길을 포장'은 무슨 뜻일까?"},
+  {t:"DevOps vs SRE",d:"자동화 vs 안정성을 수치로 관리. 뭐가 다를까?"},
+  {t:"금융 IT PM",d:"기술 + 도메인 + 리스크. 왜 셋 다 필요할까?"},
+];
+const NAME_A=["정합성","트랜잭션","롤백","원장","스프린트","배치","대사","스키마","릴리즈","인덱스","멱등성","커밋"];
+const NAME_B=["수호대","특공대","원정대","질주조","추적단","드림팀","탐험대","해결단","방어단","개척단"];
+
+/* ===== state ===== */
+const HISTORY_WEEKS=3;                 // 회피에 참고할 최근 편성 개수 - 최근 몇 주치를 기억할지
+// absent : 오늘 결석한 사람 모음, history : 지난 편성 기록 (회피용), current : 지금 화면에 떠있는 편성 결과, busy : 지금 추첨 애니 중인지 (중복 클릭 방지)
+let absent=new Set(), history=[], current=null, busy=false;
+try{const v=localStorage.getItem("suda_history"); if(v) history=JSON.parse(v)||[];}catch(e){}
+// localStorage는 브라우저에 데이터를 저장하는 작은 창고
+// 페이지를 껐다 켜도 남아있음
+// 그래서 지난주 편성 기록을 여기 저장해 뒀다가, 이번에 회피에 써먹음
+// JSON.parse는 창고에 글자로 저장된 걸 다시 데이터(배열)로 되살리는 것
+// try{...}catch(e){}는 에러가 나도 프로그램이 멈추지 않게 감싸는 안전장치 (혹시 저장된 게 깨져있어도 무시하고 진행)
+
+// const shuffle = a => { ... 배열을 무작위로 섞어서 돌려줌 ... };
+// shuffle은 그 유명한 피셔-예이츠 셔풀 아로금
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+// const pick    = a => a[Math.floor(Math.random()*a.length)];  // 배열에서 하나 랜덤 뽑기
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+// "동작줄이기" 켰나?
+const reduced=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+// a => {...}는 화살표 함수. "재료 a를 받아서 -> 뭔가 하는 미니 기계"
+
+/* 최근 같은 조였던 '쌍'을 가중치로 모은다 (최근일수록 큰 가중치) */
+const pairKey=(a,b)=>a<b?a+"|"+b:b+"|"+a;
+function recentPairMap(){
+  const m={};
+  history.forEach((week,wi)=>{
+    const w=HISTORY_WEEKS-wi;          // 0번(가장 최근)이 가장 큰 가중치
+    week.forEach(group=>{
+      for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++)
+        m[pairKey(group[i],group[j])]=(m[pairKey(group[i],group[j])]||0)+w;
+    });
+  });
+  return m;
+}
+function saveHistory(sq){
+  try{
+    history.unshift(sq.map(s=>s.members.map(m=>m.name)));
+    history=history.slice(0,HISTORY_WEEKS);
+    localStorage.setItem("suda_history",JSON.stringify(history));
+  }catch(e){}
+}
+
+function seatOrder(){const o=[];SECTIONS.forEach(s=>s.slots.forEach((v,i)=>{if(v)o.push({sec:s.id,slot:i});}));return o;}
+
+function build(){
+  const present=ROSTER.filter(n=>!absent.has(n));
+  const order=seatOrder();
+  const people=present.slice(0,order.length);
+  const avoid=document.getElementById("avoidLast").checked&&history.length>0;
+  const pm=avoid?recentPairMap():null;
+  const tries=avoid?1500:1;
+  let best=null,bestScore=Infinity;
+  for(let t=0;t<tries;t++){
+    const sh=shuffle(people), sec={}; SECTIONS.forEach(s=>sec[s.id]=[]);
+    sh.forEach((n,i)=>sec[order[i].sec].push({name:n,slot:order[i].slot}));
+    let sc=0;
+    if(avoid)SECTIONS.forEach(s=>{const g=sec[s.id];
+      for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++) sc+=pm[pairKey(g[i].name,g[j].name)]||0;});
+    if(sc<bestScore){bestScore=sc;best=sec;if(sc===0)break;}
+  }
+  const lp=shuffle(LEAD),gp=shuffle(ROLES); let li=0,gi=0; const res=[];
+  SECTIONS.forEach(s=>{
+    const mem=best[s.id]; if(!mem.length)return;
+    const members=mem.map((m,idx)=>{
+      const r=idx===0?{...lp[li++%lp.length],lead:true}:{...gp[gi++%gp.length],lead:false};
+      return {name:m.name,sec:s.id,slot:m.slot,...r};
+    });
+    res.push({sec:s,members,mission:rollMission()});
+  });
+  res.forEach((sq,i)=>{sq.num=i+1;sq.color=COLORS[i%COLORS.length];sq.codename=pick(NAME_A)+" "+NAME_B[i%NAME_B.length];});
+  return res;
+}
+function rollMission(){
+  const t=pick(["quiz","term","concept","job","intro"]);
+  if(t==="quiz")return{type:"용어 퀴즈",color:"#E8553A",data:pick(QUIZ)};
+  if(t==="term")return{type:"용어 3종",color:"#3B5BDB",data:shuffle(TERMS).slice(0,3)};
+  if(t==="concept")return{type:"대규모 프로젝트 한 입",color:"#7A5AF8",data:pick(CONCEPTS)};
+  if(t==="job")return{type:"직업 탐험",color:"#2E9E5B",data:pick(JOBS)};
+  return{type:"역할 소개 라운드",color:"#E0701F",data:null};
+}
+
+/* ===== render floor ===== */
+function renderFloor(){
+  const floor=document.getElementById("floor"); floor.innerHTML="";
+  const memMap={}; if(current)current.forEach(sq=>sq.members.forEach(m=>memMap[m.sec+"-"+m.slot]={name:m.name,sq}));
+  SECTIONS.forEach((s,idx)=>{
+    const row=Math.floor(idx/2)+1, col=(idx%2)+1;
+    const sq=current?current.find(x=>x.sec.id===s.id):null;
+    const block=document.createElement("div");
+    block.className="block"; block.style.gridRow=row; block.style.gridColumn=col;
+    const color=sq?sq.color:"#C7C7CC";
+    block.innerHTML=`<div class="block-top">
+        <span class="badge" style="background:${color}">${sq?sq.num:"·"}</span>
+        <span class="nm">${sq?sq.num+"조":s.label.replace("-"," ")+" 분단"}</span>
+        <span class="ct">${sq?sq.members.length+"명":""}</span>
+        <span class="loc">${s.id}</span></div>`;
+    const seats=document.createElement("div"); seats.className="seats";
+    s.slots.forEach((v,i)=>{
+      const cell=document.createElement("div"); const key=s.id+"-"+i;
+      if(v&&memMap[key]){cell.className="seat full"; cell.dataset.final=memMap[key].name; cell.textContent=memMap[key].name;}
+      else if(v){cell.className="seat empty";}
+      else{cell.className="seat empty";}
+      seats.appendChild(cell);
+    });
+    block.appendChild(seats); floor.appendChild(block);
+  });
+}
+
+/* ===== reveal: 슬롯머신 추첨 연출 (이름이 드르륵 돌다 자리마다 톡 꽂힘) ===== */
+function revealNames(done){
+  const cells=[...document.querySelectorAll(".seat.full")];
+  if(!cells.length){done&&done();return;}
+  if(reduced()){                              // 동작 줄이기: 즉시 표시
+    cells.forEach(c=>{c.textContent=c.dataset.final;c.classList.add("locked");});
+    done&&done();return;
+  }
+  const order=shuffle(cells);                 // 꽂히는 순서를 무작위로 → 추첨 느낌
+  let remaining=order.length;
+  order.forEach((c,i)=>{
+    c.classList.add("spinning"); c.textContent=pick(ROSTER);   // 정답이 한 프레임 새지 않게 즉시 가림
+    const iv=setInterval(()=>{c.textContent=pick(ROSTER);},55);
+    const lockAt=380+i*85+Math.random()*70;
+    setTimeout(()=>{
+      clearInterval(iv);
+      c.classList.remove("spinning");
+      c.textContent=c.dataset.final;
+      c.classList.remove("locked"); void c.offsetWidth; c.classList.add("locked");
+      if(--remaining===0) done&&done();
+    },lockAt);
+  });
+}
+
+/* ===== actions ===== */
+function doShuffle(){
+  if(busy)return; busy=true;
+  const go=document.getElementById("go"); go.disabled=true; go.textContent="추첨 중…";
+  current=build(); saveHistory(current); renderFloor(); renderMissions();
+  revealNames(()=>{busy=false; go.disabled=false; go.textContent="섞기";});
+}
+document.getElementById("go").addEventListener("click",doShuffle);
+
+/* ===== 결과 복사 / 이미지 저장 ===== */
+function buildResultText(){
+  if(!current)return "";
+  let out="🍱 수다날 조 편성 · "+document.getElementById("date").textContent+"\n\n";
+  current.forEach(sq=>{
+    out+=sq.num+"조 ["+sq.codename+"]\n";
+    sq.members.forEach(m=>{out+="  - "+m.name+" : "+m.role+(m.lead?"(진행)":"")+"\n";});
+    out+="  🎯 오늘의 미션: "+sq.mission.type+"\n\n";
+  });
+  return out.trim();
+}
+function fallbackCopy(txt,cb){
+  const ta=document.createElement("textarea"); ta.value=txt;
+  ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.focus(); ta.select();
+  try{document.execCommand("copy");cb&&cb();}catch(e){toast("복사에 실패했어요");}
+  document.body.removeChild(ta);
+}
+function copyResult(){
+  if(!current){toast("먼저 섞기를 눌러 조를 편성하세요");return;}
+  const txt=buildResultText(), ok=()=>toast("결과를 복사했어요!");
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(ok).catch(()=>fallbackCopy(txt,ok));
+  else fallbackCopy(txt,ok);
+}
+
+const CF="'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif";
+function roundRect(ctx,x,y,w,h,r){
+  if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x,y,w,h,r);return;}
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function drawResultToCanvas(){
+  if(!current||!current.length)return null;
+  const dpr=2, W=760, pad=26, gap=14, cpad=18;
+  const headerH=80;
+  const cardH=sq=>cpad*2+30+24+sq.members.length*22+44;
+  const H=pad*2+headerH+current.reduce((a,sq)=>a+cardH(sq)+gap,0);
+  const cv=document.createElement("canvas");
+  cv.width=W*dpr; cv.height=H*dpr;
+  const ctx=cv.getContext("2d"); ctx.scale(dpr,dpr); ctx.textBaseline="alphabetic";
+  ctx.fillStyle="#FBFBFA"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#1B1B1D"; ctx.font="800 27px "+CF;
+  ctx.fillText("수다날 조 편성", pad, pad+30);
+  ctx.fillStyle="#9A9AA0"; ctx.font="500 14px "+CF;
+  ctx.fillText("정진 강사님 반 · "+document.getElementById("date").textContent, pad, pad+54);
+  let y=pad+headerH;
+  current.forEach(sq=>{
+    const ch=cardH(sq), x=pad, w=W-pad*2;
+    ctx.fillStyle="#FFFFFF"; roundRect(ctx,x,y,w,ch,16); ctx.fill();
+    ctx.strokeStyle="#ECECEE"; ctx.lineWidth=1; roundRect(ctx,x+.5,y+.5,w-1,ch-1,16); ctx.stroke();
+    ctx.fillStyle=sq.color; roundRect(ctx,x,y,6,ch,3); ctx.fill();
+    const tx=x+cpad+10; let ty=y+cpad+16;
+    ctx.fillStyle=sq.color; roundRect(ctx,tx,ty-15,22,22,6); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.font="800 13px "+CF; ctx.textAlign="center"; ctx.fillText(String(sq.num),tx+11,ty+1); ctx.textAlign="left";
+    ctx.fillStyle="#1B1B1D"; ctx.font="800 17px "+CF; ctx.fillText(sq.num+"조 · "+sq.codename, tx+32, ty+1);
+    ty+=30;
+    ctx.fillStyle="#1B1B1D"; ctx.font="700 14px "+CF;
+    ctx.fillText(sq.members.map(m=>m.name).join("  ·  "), tx, ty);
+    ty+=24;
+    sq.members.forEach(m=>{
+      ctx.fillStyle="#3B5BDB"; ctx.font="700 13px "+CF;
+      ctx.fillText("• "+m.name+" — "+m.role+(m.lead?" (진행)":""), tx, ty); ty+=22;
+    });
+    ty+=4;
+    ctx.fillStyle=sq.mission.color; roundRect(ctx,tx,ty-11,4,15,2); ctx.fill();
+    ctx.fillStyle="#6B6B70"; ctx.font="700 13px "+CF;
+    ctx.fillText("오늘의 미션 · "+sq.mission.type, tx+11, ty);
+    y+=ch+gap;
+  });
+  return cv;
+}
+function saveImage(){
+  const cv=drawResultToCanvas();
+  if(!cv){toast("먼저 섞기를 눌러 조를 편성하세요");return;}
+  const a=document.createElement("a");
+  a.download="수다날_조편성_"+document.getElementById("date").textContent+".png";
+  a.href=cv.toDataURL("image/png"); a.click();
+  toast("이미지를 저장했어요!");
+}
+function toast(msg){
+  let t=document.getElementById("toast");
+  if(!t){t=document.createElement("div"); t.id="toast"; t.className="toast"; document.body.appendChild(t);}
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),1900);
+}
+document.getElementById("copyTxt").addEventListener("click",copyResult);
+document.getElementById("saveImg").addEventListener("click",saveImage);
+
+/* ===== mission overlay ===== */
+function renderMissions(){
+  const w=document.getElementById("mlist");
+  if(!current){return;}
+  w.innerHTML="";
+  current.forEach(sq=>{
+    const m=sq.mission; let task="";
+    if(m.type==="용어 퀴즈"){const q=m.data;
+      task=`<div class="tt">Q. ${q.q}</div><div class="tb">${q.o.map((o,i)=>["①","②","③","④"][i]+" "+o).join("   ")}</div>
+      <details><summary>정답 보기</summary><div class="ans">정답: ${["①","②","③","④"][q.a]} ${q.o[q.a]}</div></details>`;}
+    else if(m.type==="용어 3종"){task=`<div class="tb">각자 한 개씩 맡아 뜻을 가리고 설명하기.</div><ul>${m.data.map(x=>`<li><b>${x.t}</b> — ${x.d}</li>`).join("")}</ul>`;}
+    else if(m.type==="대규모 프로젝트 한 입"||m.type==="직업 탐험"){task=`<div class="tt">${m.data.t}</div><div class="tb">${m.data.d}</div>`;}
+    else{task=`<div class="tb">각자 자기 역할 한 줄을 소개하고, 오늘 가장 해보고 싶은 역할을 하나씩 고르기.</div>`;}
+    const roles=sq.members.map(p=>`<span class="rl">${p.emo} <b>${p.role}</b>${p.lead?" (진행)":""} <span class="say">"${p.say}"</span></span>`).join("");
+    const row=document.createElement("div"); row.className="mrow";
+    row.innerHTML=`<div class="mh"><span class="b" style="background:${sq.color}">${sq.num}</span>
+        <span class="who">${sq.codename} <small>· ${sq.members.map(p=>p.name).join(", ")}</small></span></div>
+      <div class="roles">${roles}</div>
+      <div class="task"><span class="tg" style="background:${m.color}">오늘의 미션 · ${m.type}</span>${task}</div>`;
+    w.appendChild(row);
+  });
+}
+
+/* ===== modals ===== */
+function openOv(id){document.getElementById(id).classList.add("open");}
+function closeOv(el){el.classList.remove("open");}
+document.getElementById("openSet").addEventListener("click",()=>{renderChips();openOv("ovSet");});
+document.getElementById("openMis").addEventListener("click",()=>openOv("ovMis"));
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",e=>closeOv(e.target.closest(".ov"))));
+document.querySelectorAll(".ov").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)closeOv(o);}));
+document.getElementById("applySet").addEventListener("click",()=>{closeOv(document.getElementById("ovSet"));doShuffle();});
+
+function renderChips(){
+  const p=document.getElementById("presentChips");p.innerHTML="";
+  ROSTER.forEach(n=>{const c=document.createElement("span");c.className="chip"+(absent.has(n)?" absent":"");c.textContent=n;
+    c.onclick=()=>{absent.has(n)?absent.delete(n):absent.add(n);renderChips();};p.appendChild(c);});
+}
+
+/* ===== init ===== */
+(function(){
+  const d=new Date();
+  document.getElementById("date").textContent=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;
+  renderFloor();
+})();
+</script>
+</body>
+</html>

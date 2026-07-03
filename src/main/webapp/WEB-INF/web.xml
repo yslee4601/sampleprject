@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  설명 : 웹 애플리케이션 배포 서술자(Deployment Descriptor).
+         - Servlet/Filter 는 어노테이션(@WebServlet/@WebFilter)으로 등록하므로 여기엔 적지 않는다.
+         - 이 파일에는 (1) 시작 화면(welcome-file), (2) 오류 페이지(error-page) 만 설정한다.
+  작성자 : yslee / since 2026-06-24 / version 1.2
+-->
+<web-app xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://xmlns.jcp.org/xml/ns/javaee" xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd" id="WebApp_ID" version="4.0">
+  <display-name>SampleMVCWebAppHRProject</display-name>
+
+  <!-- 컨텍스트 루트로 접속(.../SampleMVCWebAppHRProject/)했을 때 보여줄 시작 파일.
+       위에서부터 차례로 찾아 처음 존재하는 것을 보여준다 → index.jsp 를 맨 앞에 둔다. -->
+  <welcome-file-list>
+    <welcome-file>index.jsp</welcome-file>
+    <welcome-file>index.html</welcome-file>
+  </welcome-file-list>
+	
+	<!-- 2026.06.25. yslee 한글 깨지는 오류 수정을 위해 추가 -->
+	<!-- jsp-property-group으로 *.jsp와 *.jspf의 '소스+읽기 인코딩'을 UTF-8로 -->
+	<!-- 	-> include 되는 조각까지 UTF-8로 읽혀 한글이 정상 출력된다 -->
+	<jsp-config>
+		<jsp-property-group>
+			<url-pattern>*.jsp</url-pattern>
+			<url-pattern>*.jspf</url-pattern>
+			<!-- 소스 파일 읽을 때 사용할 문자 인코딩 -->
+			<page-encoding>UTF-8</page-encoding>
+		</jsp-property-group>
+	</jsp-config>
+
+  <!-- 오류 페이지 매핑 : 특정 HTTP 상태코드가 발생하면 공통 오류 화면으로 보낸다.
+       (Controller 가 직접 forward 하는 경우 외에, 404/500 같은 컨테이너 오류도 한 화면으로 안내) -->
+  <error-page>
+    <error-code>404</error-code>
+    <location>/WEB-INF/views/error/error.jsp</location>
+  </error-page>
+  <error-page>
+    <error-code>500</error-code>
+    <location>/WEB-INF/views/error/error.jsp</location>
+  </error-page>
+
+</web-app>

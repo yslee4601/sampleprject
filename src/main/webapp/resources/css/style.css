@@ -1,0 +1,259 @@
+@charset "UTF-8";
+/* =============================================================
+   설명 : SampleMVCWebAppHRProject 전역 스타일시트.
+          - 모든 화면(header.jspf 의 <link>, index.jsp)에서 이 한 파일을 공유한다.
+          - 순수 손수 작성 CSS 로 '선택자 / 박스모델 / 색 / Flexbox' 등 기초를 익힌다.
+
+   [CSS 기본 3요소]
+     선택자 { 속성: 값; }
+       - 선택자(selector) : 어떤 요소를 꾸밀지 고른다 (예: body, .btn, thead th)
+       - 속성(property)   : 무엇을 바꿀지 (예: color, margin)
+       - 값(value)        : 어떻게 바꿀지 (예: red, 8px)
+
+   [선택자 종류]
+     태그(body), 클래스(.btn), 아이디(#preview), 자손( .box p ), 가상클래스( tr:hover )
+
+   작성자 : yslee / since 2026-06-25 / version 1.2
+   ============================================================= */
+
+
+/* -------------------------------------------------------------
+   1) 전역 기본값 (reset & base)
+   ------------------------------------------------------------- */
+
+/* '*' = 전체 선택자. 모든 요소에 적용.
+   box-sizing:border-box → padding/border 를 width 안에 포함해 계산(레이아웃이 직관적이 됨) */
+* {
+  box-sizing: border-box;
+}
+
+/* body : 페이지 전체의 기본 글꼴/여백/배경/글자색 */
+body {
+  font-family: "맑은 고딕", "Malgun Gothic", sans-serif; /* 글꼴 우선순위: 앞에서부터 사용 가능한 것 */
+  margin: 0;                 /* 브라우저 기본 바깥여백 제거 */
+  padding: 0 16px;           /* 좌우에 약간의 안쪽여백 */
+  color: #333;               /* 기본 글자색(진회색) */
+  background-color: #f5f6f8; /* 옅은 회색 배경 */
+  line-height: 1.5;          /* 줄간격 */
+}
+
+/* 링크(a) 기본 색과 밑줄 처리 */
+a {
+  color: #2c7be5;
+  text-decoration: none;     /* 밑줄 없앰 */
+}
+a:hover {                    /* :hover = 마우스를 올렸을 때 */
+  text-decoration: underline;
+}
+
+/* hr(구분선)을 옅게 */
+hr {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin: 16px 0;
+}
+
+
+/* -------------------------------------------------------------
+   2) 레이아웃 (header / nav / main / footer 시맨틱 영역)
+   ------------------------------------------------------------- */
+
+header h1 {
+  color: #2c3e50;
+  margin-bottom: 4px;
+}
+
+/* nav : 메뉴 줄. Flexbox 로 링크들을 가로로 정렬한다.
+   display:flex → 자식들을 한 줄에 배치, gap → 자식 사이 간격 */
+nav {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  font-weight: bold;
+}
+
+/* main : 본문을 흰 카드처럼 보이게 */
+main {
+  background-color: #fff;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;        /* 모서리 둥글게 */
+  padding: 20px;
+  margin: 12px 0;
+}
+
+footer {
+  text-align: center;
+  color: #888;
+  padding: 16px 0;
+}
+
+
+/* -------------------------------------------------------------
+   3) 표(table) — 목록/상세 화면
+   ------------------------------------------------------------- */
+
+table {
+  border-collapse: collapse; /* 셀 경계선을 하나로 합침(이중선 방지) */
+  width: 100%;
+  margin: 12px 0;
+  background-color: #fff;
+}
+
+th, td {
+  border: 1px solid #e0e0e0;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+/* 표 머리행(thead th) : 진한 배경 + 흰 글자 */
+thead th {
+  background-color: #2c3e50;
+  color: #fff;
+  white-space: nowrap;       /* 머리글 줄바꿈 방지 */
+}
+
+/* 줄무늬 : 짝수 행에만 옅은 배경 (nth-child 가상클래스) */
+tbody tr:nth-child(even) {
+  background-color: #f7f9fb;
+}
+
+/* 행에 마우스 올리면 강조 */
+tbody tr:hover {
+  background-color: #eef4ff;
+}
+
+/* 정렬 가능한 헤더(클릭 시 정렬) : 마우스 모양을 손가락으로 → 클릭 가능함을 암시 */
+th.sortable {
+  cursor: pointer;
+}
+th.sortable:hover {
+  background-color: #3b5168;
+}
+
+
+/* -------------------------------------------------------------
+   4) 버튼 / 폼 컨트롤
+   ------------------------------------------------------------- */
+
+/* 공통 버튼 모양 (.btn). button 과 a 어디에 붙여도 같은 모양이 되도록 inline-block */
+.btn,
+button {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid #2c7be5;
+  border-radius: 4px;
+  background-color: #2c7be5;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover,
+button:hover {
+  background-color: #195fc0;
+  text-decoration: none;
+}
+
+/* 위험 동작(삭제) 버튼 : 빨강 계열 */
+.btn-danger {
+  background-color: #e55353;
+  border-color: #e55353;
+}
+.btn-danger:hover {
+  background-color: #c33b3b;
+}
+
+/* 보조 버튼/링크(취소 등) : 회색 외곽선 */
+.btn-secondary {
+  background-color: #fff;
+  color: #555;
+  border-color: #bbb;
+}
+.btn-secondary:hover {
+  background-color: #eee;
+}
+
+/* 폼 입력칸 공통 */
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="number"],
+input[type="date"],
+select {
+  padding: 6px 8px;
+  border: 1px solid #c4c9d0;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+/* 폼의 각 줄(라벨+입력) 간격 */
+form p {
+  margin: 10px 0;
+}
+form label {
+  display: inline-block;
+  width: 120px;              /* 라벨 너비를 맞춰 입력칸을 세로로 정렬 */
+  font-weight: bold;
+  vertical-align: top;
+}
+
+
+/* -------------------------------------------------------------
+   5) 검색바 / 빠른필터 영역
+   ------------------------------------------------------------- */
+
+.search-bar {
+  background-color: #f0f3f7;
+  border: 1px solid #e0e4ea;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.search-bar label {
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+
+/* -------------------------------------------------------------
+   6) AJAX 미리보기 패널
+   ------------------------------------------------------------- */
+
+#previewPanel {
+  border: 1px dashed #2c7be5;
+  border-radius: 6px;
+  padding: 12px;
+  margin: 12px 0;
+  background-color: #f7faff;
+  min-height: 40px;
+}
+#previewPanel.hidden {        /* JS 에서 .hidden 을 붙였다 떼며 표시/숨김 제어 */
+  display: none;
+}
+
+
+/* -------------------------------------------------------------
+   7) 유틸리티 클래스 (재사용 작은 도구들)
+   ------------------------------------------------------------- */
+
+.text-right { text-align: right; }
+.muted { color: #888; font-size: 13px; }
+
+/* 오류 메시지(빨강) — error.jsp / JS 폼검증 메시지에서 공용 사용 */
+.error-text {
+  color: #e55353;
+  font-weight: bold;
+}
+
+/* JS 폼 검증 실패한 입력칸 강조 */
+.input-error {
+  border-color: #e55353 !important;  /* !important : 위의 일반 규칙보다 우선 적용 */
+  background-color: #fff5f5;
+}
+/* 필드 옆 작은 오류 메시지 */
+.field-error {
+  color: #e55353;
+  font-size: 12px;
+  margin-left: 8px;
+}

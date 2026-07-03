@@ -1,0 +1,42 @@
+# 코드 주석 및 Commit 컨벤션
+
+<파일 헤더 주석 양식 - JavaDoc 표준>
+/**
+ * 설명 : ${type_name}
+ * 
+ * @author yslee
+ * @since ${date}
+ * @version 1.2
+ */
+
+
+<코드 수정 주석 양식>
+
+// {$date} 작성자 - 어떤 코드 수정사항 적용 내용
+// 기존 코드: 기존 코드 설명
+// 문제: 기존 코드 문제 설명
+// 개선: 개선사항 내용
+private double predictDelay(List<TrainData> data) {
+	// 구현...
+}
+
+
+<Commit 메시지 양식 - Type 분류(Conventional Commits)>
+[feat]		- 새 기능 추가
+[fix]		- 버그 수정
+[refactor]	- 코드 구조 개선 (기능 변화 없음)
+[perf]		- 성능 최적화
+[docs]		- 문서 수정
+[style]		- 코드 스타일 (포매팅, 세미콜론 등)
+[test]		- 테스트 코드 추가/수정
+[chore]	- 빌드, 의존성 등 유지보수
+
+
+<Commit 메시지 양식>
+[type] module: 간단한 설명
+
+- 변경 항목 1
+- 변경 항목 2
+
+관련 Ticket: #KORAIL-1234
+작성자: yslee
